@@ -28,6 +28,10 @@ public sealed class InboxDbContext(DbContextOptions<InboxDbContext> options) : D
             entity.Property(x => x.ReplyLanguage).HasMaxLength(32).HasDefaultValue("customer");
             entity.Property(x => x.Tone).HasMaxLength(80).HasDefaultValue("friendly");
             entity.Property(x => x.AdditionalInstructions).HasDefaultValue("");
+            entity.Property(x => x.CustomerGoals).HasDefaultValue("");
+            entity.Property(x => x.InformationToCollect).HasDefaultValue("");
+            entity.Property(x => x.Availability).HasDefaultValue("");
+            entity.Property(x => x.AfterRequest).HasDefaultValue("");
             entity.Property(x => x.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         });
     }
@@ -67,5 +71,9 @@ public sealed class BusinessProfile
     public string ReplyLanguage { get; set; } = "customer";
     public string Tone { get; set; } = "friendly";
     public string AdditionalInstructions { get; set; } = "";
+    public string CustomerGoals { get; set; } = "";
+    public string InformationToCollect { get; set; } = "";
+    public string Availability { get; set; } = "";
+    public string AfterRequest { get; set; } = "";
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

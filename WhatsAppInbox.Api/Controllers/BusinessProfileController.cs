@@ -36,6 +36,10 @@ public sealed class BusinessProfileController(InboxDbContext db, IConfiguration 
             profile.ReplyLanguage,
             profile.Tone,
             profile.AdditionalInstructions,
+            profile.CustomerGoals,
+            profile.InformationToCollect,
+            profile.Availability,
+            profile.AfterRequest,
             profile.UpdatedAt
         });
     }
@@ -53,7 +57,11 @@ public sealed class BusinessProfileController(InboxDbContext db, IConfiguration 
             ("Trial link", request.TrialLink, 1000),
             ("Reply language", request.ReplyLanguage, 32),
             ("Tone", request.Tone, 80),
-            ("Additional instructions", request.AdditionalInstructions, 5000)
+            ("Additional instructions", request.AdditionalInstructions, 5000),
+            ("Customer goals", request.CustomerGoals, 5000),
+            ("Information to collect", request.InformationToCollect, 5000),
+            ("Availability", request.Availability, 3000),
+            ("After request", request.AfterRequest, 3000)
         };
         var invalid = fields.FirstOrDefault(f => (f.Value?.Length ?? 0) > f.MaxLength);
         if (invalid.Value is not null)
@@ -73,6 +81,10 @@ public sealed class BusinessProfileController(InboxDbContext db, IConfiguration 
         profile.ReplyLanguage = request.ReplyLanguage?.Trim() is { Length: > 0 } language ? language : "customer";
         profile.Tone = request.Tone?.Trim() is { Length: > 0 } tone ? tone : "friendly";
         profile.AdditionalInstructions = request.AdditionalInstructions?.Trim() ?? "";
+        profile.CustomerGoals = request.CustomerGoals?.Trim() ?? "";
+        profile.InformationToCollect = request.InformationToCollect?.Trim() ?? "";
+        profile.Availability = request.Availability?.Trim() ?? "";
+        profile.AfterRequest = request.AfterRequest?.Trim() ?? "";
         profile.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
         return Ok(profile);
@@ -96,4 +108,8 @@ public sealed record BusinessProfileRequest(
     string? TrialLink,
     string? ReplyLanguage,
     string? Tone,
-    string? AdditionalInstructions);
+    string? AdditionalInstructions,
+    string? CustomerGoals,
+    string? InformationToCollect,
+    string? Availability,
+    string? AfterRequest);

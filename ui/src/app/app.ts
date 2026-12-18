@@ -10,12 +10,14 @@ interface Conversation {
 interface InboxMessage { id: string; direction: 'inbound' | 'outbound'; text: string; status: string; source?: string; createdAt: string; }
 interface BusinessProfile {
   businessName: string; businessType: string; services: string; pricing: string; policies: string;
-  trialLink: string; replyLanguage: string; tone: string; additionalInstructions: string; updatedAt?: string;
+  trialLink: string; replyLanguage: string; tone: string; additionalInstructions: string;
+  customerGoals: string; informationToCollect: string; availability: string; afterRequest: string; updatedAt?: string;
 }
 
 const emptyBusinessProfile = (): BusinessProfile => ({
   businessName: '', businessType: '', services: '', pricing: '', policies: '', trialLink: '',
-  replyLanguage: 'customer', tone: 'friendly', additionalInstructions: '',
+  replyLanguage: 'customer', tone: 'friendly', additionalInstructions: '', customerGoals: '',
+  informationToCollect: '', availability: '', afterRequest: '',
 });
 
 @Component({

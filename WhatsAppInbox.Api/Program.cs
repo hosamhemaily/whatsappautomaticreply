@@ -63,8 +63,16 @@ using (var scope = app.Services.CreateScope())
             "ReplyLanguage" character varying(32) NOT NULL DEFAULT 'customer',
             "Tone" character varying(80) NOT NULL DEFAULT 'friendly',
             "AdditionalInstructions" text NOT NULL DEFAULT '',
+            "CustomerGoals" text NOT NULL DEFAULT '',
+            "InformationToCollect" text NOT NULL DEFAULT '',
+            "Availability" text NOT NULL DEFAULT '',
+            "AfterRequest" text NOT NULL DEFAULT '',
             "UpdatedAt" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        ALTER TABLE "BusinessProfiles" ADD COLUMN IF NOT EXISTS "CustomerGoals" text NOT NULL DEFAULT '';
+        ALTER TABLE "BusinessProfiles" ADD COLUMN IF NOT EXISTS "InformationToCollect" text NOT NULL DEFAULT '';
+        ALTER TABLE "BusinessProfiles" ADD COLUMN IF NOT EXISTS "Availability" text NOT NULL DEFAULT '';
+        ALTER TABLE "BusinessProfiles" ADD COLUMN IF NOT EXISTS "AfterRequest" text NOT NULL DEFAULT '';
         INSERT INTO "BusinessProfiles" ("Id") VALUES (1) ON CONFLICT ("Id") DO NOTHING;
         """);
 }
