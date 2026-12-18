@@ -1,0 +1,87 @@
+@if (!authenticated()) {
+  <main class="login-shell">
+    <section class="login-card">
+      <div class="brand-mark">✳</div>
+      <p class="eyebrow">WHATSAPP CLOUD API</p>
+      <h1>Your inbox,<br>all in one place.</h1>
+      <p class="muted">Sign in to your private pre-launch dashboard.</p>
+      <form (ngSubmit)="login()">
+        <label for="password">Dashboard password</label>
+        <input id="password" type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" name="password" autocomplete="current-password" required>
+        @if (error()) { <p class="error-text">{{ error() }}</p> }
+        <button class="primary full" type="submit" [disabled]="busy() || !password()">{{ busy() ? 'Signing in…' : 'Sign in' }} <span>→</span></button>
+      </form>
+      <div class="test-note"><span class="pulse"></span> Test mode · Your existing number is untouched</div>
+    </section>
+  </main>
+} @else {
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Convo home"><span class="brand-mark small">✳</span><span>convo<span class="brand-dot">.</span></span></a>
+      <div class="top-center"><span class="live-dot"></span> PRE-LAUNCH INBOX <span class="test-badge">TEST MODE</span></div>
+      <div class="top-actions"><button class="nav-button" [class.active]="view() === 'inbox'" (click)="view.set('inbox')">Inbox</button><button class="nav-button" [class.active]="view() === 'business'" (click)="showBusinessSettings()">Business profile</button><button class="icon-button" title="Refresh conversations" (click)="refresh()">↻</button><div class="avatar owner">Y</div><button class="logout" (click)="logout()">Sign out</button></div>
+    </header>
+
+    @if (view() === 'business') {
+      <main class="business-page">
+        <div class="business-heading"><div><p class="eyebrow">AI REPLY SETTINGS</p><h1>بيانات نشاطك التجاري</h1><p>اكتب معلومات نشاطك، وسنستخدمها كأساس لردود المساعد الذكي.</p></div><button class="back-button" (click)="view.set('inbox')">← Back to inbox</button></div>
+        @if (profileLoading()) { <div class="profile-loading">Loading your business information…</div> } @else {
+          <form class="business-card" (ngSubmit)="saveBusinessProfile()">
+            <div class="form-intro"><span class="form-icon">✳</span><div><h2>معلومات النشاط والخدمات</h2><p>اكتب المعلومات الصحيحة فقط. إذا لم يجد المساعد إجابة هنا، سيطلب توضيحاً أو يقول إن الفريق سيؤكدها.</p></div></div>
+            <div class="business-form-grid">
+              <label>اسم النشاط <span>اختياري</span><input name="businessName" maxlength="160" [(ngModel)]="businessProfile.businessName" placeholder="مثال: مركز النور"></label>
+              <label>نوع النشاط <span>مطلوب</span><input name="businessType" maxlength="200" required [(ngModel)]="businessProfile.businessType" placeholder="مثال: استشاري طب نفسي، مدرب سباحة، ميكانيكي سيارات"></label>
+              <label class="wide">الخدمات أو المنتجات <span>مطلوب</span><textarea name="services" maxlength="5000" required rows="4" [(ngModel)]="businessProfile.services" placeholder="اكتب كل خدمة ووصفاً مختصراً عنها. مثال: جلسات استشارة نفسية للبالغين؛ تدريب سباحة للمبتدئين؛ صيانة وفحص السيارات."></textarea></label>
+              <label>الأسعار والعروض <span>اختياري</span><textarea name="pricing" maxlength="5000" rows="3" [(ngModel)]="businessProfile.pricing" placeholder="اكتب الأسعار والعروض المؤكدة فقط."></textarea></label>
+              <label>السياسات ومعلومات مهمة <span>اختياري</span><textarea name="policies" maxlength="5000" rows="3" [(ngModel)]="businessProfile.policies" placeholder="مواعيد العمل، الحجز، الإلغاء، مناطق الخدمة، أو أي شروط."></textarea></label>
+              <label>رابط التجربة المجانية أو التسجيل <span>اختياري</span><input name="trialLink" maxlength="1000" type="url" [(ngModel)]="businessProfile.trialLink" placeholder="https://..."></label>
+              <label>لغة الرد <select name="replyLanguage" [(ngModel)]="businessProfile.replyLanguage"><option value="customer">لغة العميل</option><option value="ar">العربية</option><option value="en">English</option></select></label>
+              <label>أسلوب الرد <select name="tone" [(ngModel)]="businessProfile.tone"><option value="friendly">ودود وواضح</option><option value="professional">مهني ورسمي</option><option value="warm">ودود ومختصر</option></select></label>
+              <label class="wide">تعليمات إضافية للمساعد <span>اختياري</span><textarea name="additionalInstructions" maxlength="5000" rows="3" [(ngModel)]="businessProfile.additionalInstructions" placeholder="مثال: اسأل العميل عن المنطقة قبل إعطاء تفاصيل التوصيل. لا تقدم تشخيصاً طبياً؛ وجّه أسئلة الحالات إلى الفريق المختص."></textarea></label>
+            </div>
+            <div class="business-footer"><p>يستخدم المساعد هذه التفاصيل فقط، ولا يفترض أسعاراً أو وعوداً غير مكتوبة هنا.</p><div>@if(profileSaved()){<span class="saved-label">✓ تم حفظ المعلومات</span>}<button class="primary save-profile" type="submit" [disabled]="profileSaving() || profileLoading()">{{ profileSaving() ? 'جارٍ الحفظ…' : 'حفظ بيانات النشاط' }} <span>→</span></button></div></div>
+          </form>
+        }
+        <div class="n8n-note"><span>↗</span><p>بعد الحفظ، نحتاج ربط هذه البيانات بعقدة الذكاء الاصطناعي في n8n حتى تظهر في ردود التجربة.</p></div>
+      </main>
+    } @else {
+    <section class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-heading"><div><p class="eyebrow">MESSAGES</p><h2>Inbox <span class="count">{{ conversations().length }}</span></h2></div><button class="new-button" title="Refresh" (click)="refresh()">↻</button></div>
+        <div class="searchbox"><span>⌕</span><input aria-label="Search conversations" placeholder="Search conversations" [ngModel]="search()" (ngModelChange)="search.set($event)"><kbd>⌘ K</kbd></div>
+        <div class="filter-row"><button class="filter" [class.active]="filterMode() === 'all'" (click)="filterMode.set('all')">All <span>{{ conversations().length }}</span></button><button class="filter" [class.active]="filterMode() === 'needs-reply'" (click)="filterMode.set('needs-reply')">Needs reply <span>{{ conversations().filter(c => c.lastMessage?.direction === 'inbound').length }}</span></button></div>
+        <div class="conversation-list">
+          @for (c of filtered(); track c.id) {
+            <button class="conversation" [class.selected]="selected()?.id === c.id" (click)="select(c)">
+              <span class="avatar contact">{{ initials(c) }}</span>
+              <span class="conversation-copy"><span class="conversation-top"><strong>{{ displayName(c) }}</strong><time>{{ c.lastMessage?.createdAt | date:'shortTime' }}</time></span><span class="preview">{{ c.lastMessage?.text || 'No messages yet' }}</span><span class="conversation-meta"><span class="source-dot" [class.automated]="c.lastMessage?.source === 'n8n'">●</span>{{ c.lastMessage?.source === 'n8n' ? 'Automation' : 'Customer' }}</span></span>
+            </button>
+          } @empty {
+            <div class="empty-list"><div class="empty-icon">☏</div><strong>No conversations yet</strong><p>Incoming test messages will appear here.</p></div>
+          }
+        </div>
+        <div class="sidebar-foot"><span class="live-dot"></span><span>Connected to your test workspace</span></div>
+      </aside>
+
+      <section class="chat-panel">
+        @if (selected(); as active) {
+          <header class="chat-header"><div class="person"><span class="avatar contact large">{{ initials(active) }}</span><div><h2>{{ displayName(active) }}</h2><p>+{{ active.waId }} <span class="separator">·</span> WhatsApp</p></div></div><div class="chat-tools"><span class="status-pill"><span class="live-dot"></span> Active</span><button class="icon-button" title="Refresh" (click)="select(active)">↻</button><button class="icon-button" title="More options">···</button></div></header>
+          <div class="message-area"><div class="date-divider"><span></span><small>CONVERSATION</small><span></span></div>
+            @for (m of messages(); track m.id) {
+              <div class="message-row" [class.outgoing-row]="m.direction === 'outbound'"><div class="message-block"><div class="message-label">{{ m.direction === 'inbound' ? displayName(active) : (m.source === 'n8n' ? 'AUTOMATION' : 'YOU') }}</div><div class="bubble" [class.outgoing]="m.direction === 'outbound'">{{ m.text }}</div><div class="message-foot"><time>{{ m.createdAt | date:'shortTime' }}</time>@if(m.direction === 'outbound'){<span class="delivery">{{ m.status === 'sent' ? '✓' : '·' }} {{ m.status }}</span>}</div></div></div>
+            } @empty { <div class="empty-chat"><div class="chat-empty-art">✳</div><h3>Start of the conversation</h3><p>When a customer messages your test number, the conversation will show up here.</p></div> }
+          </div>
+          <div class="reply-area"><div class="reply-context"><span class="reply-spark">✳</span><span>Replying as <strong>you</strong></span><span class="context-spacer"></span><span class="window-note">24-hour reply window applies</span></div><div class="composer"><textarea aria-label="Write a reply" placeholder="Write a message…" rows="2" [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keydown.control.enter)="send()" (keydown.meta.enter)="send()"></textarea><div class="composer-bottom"><span class="composer-hint">Enter to send <span>·</span> Shift + Enter for new line</span><button class="send-button" (click)="send()" [disabled]="sending() || !draft().trim()">{{ sending() ? 'Sending…' : 'Send reply' }} <span>↗</span></button></div></div></div>
+        } @else {
+          <div class="welcome"><div class="welcome-icon">✳</div><p class="eyebrow">YOUR WHATSAPP WORKSPACE</p><h1>Good conversations<br>start here.</h1><p>Choose a conversation to view messages and send a reply. Incoming test messages will appear in your inbox.</p><div class="welcome-footer"><span class="live-dot"></span> Your test number is connected to the inbox</div></div>
+        }
+      </section>
+
+      <aside class="details-panel">
+        @if (selected(); as active) {<div class="details-top"><span class="eyebrow">CONTACT DETAILS</span><button class="icon-button">···</button></div><div class="profile"><span class="avatar contact profile-avatar">{{ initials(active) }}</span><h2>{{ displayName(active) }}</h2><p>+{{ active.waId }}</p><span class="whatsapp-tag"><span>◉</span> WhatsApp contact</span></div><div class="details-section"><h3>Conversation</h3><div class="detail-row"><span>Channel</span><strong>WhatsApp</strong></div><div class="detail-row"><span>Messages</span><strong>{{ active.messageCount }}</strong></div><div class="detail-row"><span>Automation</span><strong class="enabled"><span>●</span> Connected</strong></div></div><div class="details-section"><h3>Test setup</h3><div class="safe-card"><span class="safe-icon">✓</span><div><strong>Safe test mode</strong><p>Only your Meta test number is connected. Your business number stays unchanged.</p></div></div></div>} @else {<div class="details-placeholder"><div class="detail-sun">✳</div><span>Contact details<br>will appear here</span></div>}
+      </aside>
+    </section>
+    }
+    @if (error() && authenticated()) { <div class="toast" role="status">{{ error() }} <button (click)="error.set('')">×</button></div> }
+  </main>
+}
