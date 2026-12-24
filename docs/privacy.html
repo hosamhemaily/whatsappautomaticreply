@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy information for LeadAutomationSystem.">
+  <title>Privacy Policy · LeadAutomationSystem</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="./">LeadAutomationSystem<span>.</span></a><nav><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms</a><a href="data-deletion.html">Data deletion</a></nav></header>
+  <main class="document"><p class="eyebrow">PRIVACY</p><h1>Privacy Policy</h1><p class="updated">Last updated: December 20, 2026</p>
+    <p>LeadAutomationSystem is operated by Hosam Hemaily ("we", "us"). This policy describes the pre-launch test service and the way information is handled when it is used.</p>
+    <h2>Information processed</h2><p>When the test inbox is used, it may process WhatsApp message text, the sender's WhatsApp phone number and profile name when supplied, Meta message identifiers and delivery statuses, and business profile details entered in the dashboard. The dashboard also processes the password needed to sign in; the password is not displayed in the inbox.</p>
+    <h2>Why we process it</h2><p>We use this information to receive and display test conversations, keep message history, send replies requested from the dashboard, and prepare automated reply drafts from the message and the business information provided. The test service is not intended for medical, financial, or other sensitive information.</p>
+    <h2>How information flows</h2><p>In the current test setup, Meta's WhatsApp Cloud API delivers events to an n8n Cloud workflow. The workflow forwards the event to the local test API through a temporary Cloudflare Tunnel. The API stores inbox records in a PostgreSQL database running in the operator's local Docker environment. If an OpenAI model node is used, the workflow sends the message and the relevant business profile fields to OpenAI to generate a reply. Replies are sent using the configured Meta WhatsApp Cloud API connection.</p>
+    <h2>Service providers</h2><ul><li><strong>Meta Platforms</strong> provides WhatsApp Cloud API and handles message delivery.</li><li><strong>n8n GmbH</strong> operates n8n Cloud, which receives and processes webhook events and runs the configured workflow.</li><li><strong>OpenAI</strong> processes message and business profile content sent to the configured model node for reply generation.</li><li><strong>Cloudflare, Inc.</strong> transports requests through Cloudflare Tunnel while the temporary test tunnel is enabled.</li></ul><p>These providers process information as needed to provide their services. Their own terms and privacy documentation also apply. The test database is currently hosted locally; a future hosted version may use different infrastructure providers, which will be identified before that version is offered.</p>
+    <h2>Retention and deletion</h2><p>Test conversation records remain in the local database until the operator removes them or resets the test database. You may request deletion of information associated with a conversation or business profile using the instructions on our <a href="data-deletion.html">data deletion page</a>. We will confirm the request and delete the information we control, subject to records we must retain by law.</p>
+    <h2>Security</h2><p>The test dashboard is protected by a local login and the n8n integration uses a shared secret. This is a pre-launch test system, so do not use it for confidential or sensitive information. We restrict access to the operator and the providers listed above as needed to run the test workflow.</p>
+    <h2>Children</h2><p>The service is intended for business operators and is not designed for children. Businesses are responsible for deciding what information they request from their customers and for complying with laws that apply to them.</p>
+    <h2>Contact</h2><p>For privacy questions or deletion requests, email <a href="mailto:hosam_2015_1@outlook.com">hosam_2015_1@outlook.com</a>. Do not include passwords, access tokens, or verification codes.</p>
+  </main>
+  <footer><span>© 2026 LeadAutomationSystem · Operated by Hosam Hemaily</span><span><a href="./">Home</a> · <a href="terms.html">Terms</a> · <a href="data-deletion.html">Delete data</a></span></footer>
+</body>
+</html>
