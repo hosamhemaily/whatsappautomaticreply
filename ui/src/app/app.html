@@ -19,7 +19,7 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="Convo home"><span class="brand-mark small">✳</span><span>convo<span class="brand-dot">.</span></span></a>
       <div class="top-center"><span class="live-dot"></span> PRE-LAUNCH INBOX <span class="test-badge">TEST MODE</span></div>
-      <div class="top-actions"><button class="nav-button" [class.active]="view() === 'inbox'" (click)="view.set('inbox')">Inbox</button><button class="nav-button" [class.active]="view() === 'business'" (click)="showBusinessSettings()">Business profile</button><button class="icon-button" title="Refresh conversations" (click)="refresh()">↻</button><div class="avatar owner">Y</div><button class="logout" (click)="logout()">Sign out</button></div>
+      <div class="top-actions"><button class="nav-button" [class.active]="view() === 'inbox'" (click)="view.set('inbox')">Inbox</button><button class="nav-button" [class.active]="view() === 'business'" (click)="showBusinessSettings()">Business profile</button><button class="nav-button connect-meta" (click)="connectWhatsApp()" [disabled]="metaSignupBusy()">{{ metaSignupBusy() ? 'Opening Meta…' : 'Connect WhatsApp' }}</button><button class="icon-button" title="Refresh conversations" (click)="refresh()">↻</button><div class="avatar owner">Y</div><button class="logout" (click)="logout()">Sign out</button></div>
     </header>
 
     @if (view() === 'business') {
@@ -86,6 +86,7 @@
       </aside>
     </section>
     }
+    @if (metaSignupStatus()) { <div class="meta-signup-notice" role="status"><strong>{{ metaSignupStatus() }}</strong>@if (metaSignupDetails()) { <p>{{ metaSignupDetails() }}</p> }<p class="meta-signup-footnote">Test flow only. The dashboard does not save the authorization or change a phone number.</p><button class="icon-button" aria-label="Dismiss" (click)="metaSignupStatus.set(''); metaSignupDetails.set('')">×</button></div> }
     @if (error() && authenticated()) { <div class="toast" role="status">{{ error() }} <button (click)="error.set('')">×</button></div> }
   </main>
 }

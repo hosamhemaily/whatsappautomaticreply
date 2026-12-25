@@ -1,7 +1,18 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { metaLoginConfig } from './meta-login.config';
+
+declare global {
+  interface Window {
+    fbAsyncInit?: () => void;
+    FB?: {
+      init: (options: { appId: string; cookie: boolean; xfbml: boolean; version: string }) => void;
+      login: (callback: (response: { authResponse?: { code?: string }; status?: string }) => void, options: Record<string, unknown>) => void;
+    };
+  }
+}
 
 interface Conversation {
   id: string; waId: string; name?: string | null; messageCount: number;
@@ -41,6 +52,9 @@ export class App implements OnInit {
   readonly profileLoading = signal(false);
   readonly profileSaving = signal(false);
   readonly profileSaved = signal(false);
+  readonly metaSignupBusy = signal(false);
+  readonly metaSignupStatus = signal('');
+  readonly metaSignupDetails = signal('');
   readonly filtered = computed(() => {
     const q = this.search().trim().toLowerCase();
     return this.conversations().filter(c => (this.filterMode() !== 'needs-reply' || c.lastMessage?.direction === 'inbound') && (!q || `${c.name ?? ''} ${c.waId} ${c.lastMessage?.text ?? ''}`.toLowerCase().includes(q)));
@@ -49,10 +63,72 @@ export class App implements OnInit {
   constructor(private http: HttpClient) {}
 
   ngOnInit(): void {
+    this.loadFacebookSdk();
     this.http.get<{ authenticated: boolean }>('/api/auth/session', { withCredentials: true }).subscribe({
       next: () => { this.authenticated.set(true); this.refresh(); this.startPolling(); },
       error: () => this.authenticated.set(false),
     });
+  }
+
+  private loadFacebookSdk(): void {
+    window.fbAsyncInit = () => {
+      window.FB?.init({ appId: metaLoginConfig.appId, cookie: true, xfbml: true, version: metaLoginConfig.graphVersion });
+    };
+    if (document.getElementById('facebook-jssdk')) return;
+    const script = document.createElement('script');
+    script.id = 'facebook-jssdk';
+    script.async = true;
+    script.defer = true;
+    script.crossOrigin = 'anonymous';
+    script.src = 'https://connect.facebook.net/en_US/sdk.js';
+    document.head.appendChild(script);
+  }
+
+  connectWhatsApp(): void {
+    this.metaSignupStatus.set('');
+    this.metaSignupDetails.set('');
+    if (!window.FB) {
+      this.metaSignupStatus.set('Meta login is still loading. Wait a moment, then try again.');
+      return;
+    }
+    this.metaSignupBusy.set(true);
+    window.FB.login(response => {
+      this.metaSignupBusy.set(false);
+      if (response.authResponse?.code) {
+        this.metaSignupStatus.set('Meta authorization completed. The temporary authorization code was not displayed or stored.');
+      } else {
+        this.metaSignupStatus.set('The Meta signup flow was closed or did not return an authorization code. Check the login configuration and try again.');
+      }
+    }, {
+      config_id: metaLoginConfig.configurationId,
+      response_type: 'code',
+      override_default_response_type: true,
+      extras: { version: 'v5' },
+    });
+  }
+
+  @HostListener('window:message', ['$event'])
+  onMetaSignupMessage(event: MessageEvent): void {
+    if (event.origin !== 'https://www.facebook.com' && event.origin !== 'https://web.facebook.com') return;
+    let data: any = event.data;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch { return; }
+    }
+    if (data?.type !== 'WA_EMBEDDED_SIGNUP') return;
+    if (data.event === 'FINISH' || data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
+      const details = data.data ?? {};
+      const accountIds = Array.isArray(details.messaging_account_ids) ? details.messaging_account_ids.join(', ') : (details.waba_id ?? 'not provided');
+      const phoneId = details.phone_number_id ?? 'not provided';
+      this.metaSignupStatus.set('Meta reported that the signup flow finished. This dashboard has not saved the connection or registered a phone number.');
+      this.metaSignupDetails.set(`Business account ID: ${accountIds} · Phone number ID: ${phoneId}`);
+      this.metaSignupBusy.set(false);
+    } else if (data.event === 'CANCEL') {
+      this.metaSignupStatus.set('Signup was cancelled. No connection was saved.');
+      this.metaSignupBusy.set(false);
+    } else if (data.event === 'ERROR') {
+      this.metaSignupStatus.set(`Meta signup error: ${data.data?.error_message ?? 'Check the Meta login configuration.'}`);
+      this.metaSignupBusy.set(false);
+    }
   }
 
   login(): void {
