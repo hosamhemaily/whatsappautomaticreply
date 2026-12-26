@@ -56,6 +56,14 @@ services:
     depends_on:
       - inbox-integration-gateway
 
+  dashboard-tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://ui:80
+    profiles: ["dashboard-tunnel"]
+    restart: unless-stopped
+    depends_on:
+      - ui
+
   inbox-integration-gateway:
     image: nginx:alpine
     profiles: ["inbox-tunnel"]
