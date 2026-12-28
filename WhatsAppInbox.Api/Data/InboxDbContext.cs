@@ -7,6 +7,7 @@ public sealed class InboxDbContext(DbContextOptions<InboxDbContext> options) : D
     public DbSet<Contact> Contacts => Set<Contact>();
     public DbSet<InboxMessage> Messages => Set<InboxMessage>();
     public DbSet<BusinessProfile> BusinessProfiles => Set<BusinessProfile>();
+    public DbSet<WhatsAppConnection> WhatsAppConnections => Set<WhatsAppConnection>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +34,17 @@ public sealed class InboxDbContext(DbContextOptions<InboxDbContext> options) : D
             entity.Property(x => x.Availability).HasDefaultValue("");
             entity.Property(x => x.AfterRequest).HasDefaultValue("");
             entity.Property(x => x.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+        });
+        modelBuilder.Entity<WhatsAppConnection>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.PhoneNumberId).IsUnique();
+            entity.Property(x => x.BusinessId).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.WabaId).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.PhoneNumberId).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.DisplayPhoneNumber).HasMaxLength(64);
+            entity.Property(x => x.EncryptedAccessToken).IsRequired();
+            entity.Property(x => x.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         });
     }
 }
@@ -76,4 +88,15 @@ public sealed class BusinessProfile
     public string Availability { get; set; } = "";
     public string AfterRequest { get; set; } = "";
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class WhatsAppConnection
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string BusinessId { get; set; }
+    public required string WabaId { get; set; }
+    public required string PhoneNumberId { get; set; }
+    public string? DisplayPhoneNumber { get; set; }
+    public required string EncryptedAccessToken { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

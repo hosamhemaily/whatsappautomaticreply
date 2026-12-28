@@ -28,10 +28,15 @@ services:
       Dashboard__Password: ${Dashboard__Password:?Set Dashboard__Password in .env}
       N8n__SharedSecret: ${N8n__SharedSecret:?Set N8n__SharedSecret in .env}
       Meta__AccessToken: ${Meta__AccessToken:-}
+      Meta__AppId: ${Meta__AppId:-}
+      Meta__EmbeddedSignupConfigId: ${Meta__EmbeddedSignupConfigId:-}
       Meta__PhoneNumberId: ${Meta__PhoneNumberId:-}
       Meta__GraphVersion: ${Meta__GraphVersion:-}
       Meta__AppSecret: ${Meta__AppSecret:-}
       Meta__WebhookVerifyToken: ${Meta__WebhookVerifyToken:-}
+      DataProtection__KeysPath: /var/lib/whatsapp-inbox-keys
+    volumes:
+      - inbox_keys:/var/lib/whatsapp-inbox-keys
     ports:
       - "5187:8080"
     depends_on:
@@ -75,3 +80,4 @@ services:
 
 volumes:
   inbox_data:
+  inbox_keys:

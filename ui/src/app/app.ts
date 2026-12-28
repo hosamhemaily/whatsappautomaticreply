@@ -24,6 +24,7 @@ interface BusinessProfile {
   trialLink: string; replyLanguage: string; tone: string; additionalInstructions: string;
   customerGoals: string; informationToCollect: string; availability: string; afterRequest: string; updatedAt?: string;
 }
+interface MetaSignupResult { businessId: string; wabaId: string; phoneNumberId: string; }
 
 const emptyBusinessProfile = (): BusinessProfile => ({
   businessName: '', businessType: '', services: '', pricing: '', policies: '', trialLink: '',
@@ -55,6 +56,9 @@ export class App implements OnInit {
   readonly metaSignupBusy = signal(false);
   readonly metaSignupStatus = signal('');
   readonly metaSignupDetails = signal('');
+  private pendingSignupCode: string | null = null;
+  private pendingSignupResult: MetaSignupResult | null = null;
+  private completingSignup = false;
   readonly filtered = computed(() => {
     const q = this.search().trim().toLowerCase();
     return this.conversations().filter(c => (this.filterMode() !== 'needs-reply' || c.lastMessage?.direction === 'inbound') && (!q || `${c.name ?? ''} ${c.waId} ${c.lastMessage?.text ?? ''}`.toLowerCase().includes(q)));
@@ -87,6 +91,9 @@ export class App implements OnInit {
   connectWhatsApp(): void {
     this.metaSignupStatus.set('');
     this.metaSignupDetails.set('');
+    this.pendingSignupCode = null;
+    this.pendingSignupResult = null;
+    this.completingSignup = false;
     if (!window.FB) {
       this.metaSignupStatus.set('Meta login is still loading. Wait a moment, then try again.');
       return;
@@ -95,8 +102,12 @@ export class App implements OnInit {
     window.FB.login(response => {
       this.metaSignupBusy.set(false);
       if (response.authResponse?.code) {
-        this.metaSignupStatus.set('Meta authorization completed. The temporary authorization code was not displayed or stored.');
+        this.pendingSignupCode = response.authResponse.code;
+        this.metaSignupStatus.set('Meta authorization received. Finishing the secure connection…');
+        this.completeMetaSignupIfReady();
       } else {
+        this.pendingSignupCode = null;
+        this.pendingSignupResult = null;
         this.metaSignupStatus.set('The Meta signup flow was closed or did not return an authorization code. Check the login configuration and try again.');
       }
     }, {
@@ -117,11 +128,15 @@ export class App implements OnInit {
     if (data?.type !== 'WA_EMBEDDED_SIGNUP') return;
     if (data.event === 'FINISH' || data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
       const details = data.data ?? {};
-      const accountIds = Array.isArray(details.messaging_account_ids) ? details.messaging_account_ids.join(', ') : (details.waba_id ?? 'not provided');
-      const phoneId = details.phone_number_id ?? 'not provided';
-      this.metaSignupStatus.set('Meta reported that the signup flow finished. This dashboard has not saved the connection or registered a phone number.');
-      this.metaSignupDetails.set(`Business account ID: ${accountIds} · Phone number ID: ${phoneId}`);
-      this.metaSignupBusy.set(false);
+      const wabaId = Array.isArray(details.messaging_account_ids) ? details.messaging_account_ids[0] : details.waba_id;
+      if (!details.business_id || !wabaId || !details.phone_number_id) {
+        this.metaSignupStatus.set('Meta finished signup but did not provide all account IDs needed to save the connection.');
+        this.metaSignupBusy.set(false);
+        return;
+      }
+      this.pendingSignupResult = { businessId: details.business_id, wabaId, phoneNumberId: details.phone_number_id };
+      this.metaSignupStatus.set('Meta signup finished. Saving the authorization securely…');
+      this.completeMetaSignupIfReady();
     } else if (data.event === 'CANCEL') {
       this.metaSignupStatus.set('Signup was cancelled. No connection was saved.');
       this.metaSignupBusy.set(false);
@@ -129,6 +144,31 @@ export class App implements OnInit {
       this.metaSignupStatus.set(`Meta signup error: ${data.data?.error_message ?? 'Check the Meta login configuration.'}`);
       this.metaSignupBusy.set(false);
     }
+  }
+
+  private completeMetaSignupIfReady(): void {
+    if (!this.pendingSignupCode || !this.pendingSignupResult || this.completingSignup) return;
+    this.completingSignup = true;
+    this.metaSignupBusy.set(true);
+    this.http.post<{ connected: boolean; businessId: string; wabaId: string; phoneNumberId: string; displayPhoneNumber?: string }>(
+      '/api/meta/embedded-signup/complete',
+      { code: this.pendingSignupCode, ...this.pendingSignupResult },
+      { withCredentials: true },
+    ).subscribe({
+      next: result => {
+        this.metaSignupStatus.set('WhatsApp authorization was exchanged and saved securely. No phone registration was requested.');
+        this.metaSignupDetails.set(`Business account ID: ${result.wabaId} · Phone number ID: ${result.phoneNumberId}${result.displayPhoneNumber ? ` · Number: ${result.displayPhoneNumber}` : ''}`);
+        this.metaSignupBusy.set(false);
+        this.pendingSignupCode = null;
+        this.pendingSignupResult = null;
+      },
+      error: response => {
+        this.metaSignupStatus.set(response.error?.detail ?? response.error?.error ?? 'Could not securely finish the Meta connection. Restart signup and check the API settings.');
+        this.metaSignupBusy.set(false);
+        this.pendingSignupCode = null;
+        this.pendingSignupResult = null;
+      },
+    });
   }
 
   login(): void {

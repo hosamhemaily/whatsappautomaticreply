@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using WhatsAppInbox.Api.Data;
 
@@ -10,6 +11,9 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<InboxDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("Inbox")));
 builder.Services.AddHttpClient("meta", client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(builder.Configuration["DataProtection:KeysPath"] ?? "/var/lib/whatsapp-inbox-keys"))
+    .SetApplicationName("WhatsAppInbox");
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
     o.Cookie.Name = "whatsapp_inbox_session";
@@ -74,6 +78,18 @@ using (var scope = app.Services.CreateScope())
         ALTER TABLE "BusinessProfiles" ADD COLUMN IF NOT EXISTS "Availability" text NOT NULL DEFAULT '';
         ALTER TABLE "BusinessProfiles" ADD COLUMN IF NOT EXISTS "AfterRequest" text NOT NULL DEFAULT '';
         INSERT INTO "BusinessProfiles" ("Id") VALUES (1) ON CONFLICT ("Id") DO NOTHING;
+        """);
+    await db.Database.ExecuteSqlRawAsync("""
+        CREATE TABLE IF NOT EXISTS "WhatsAppConnections" (
+            "Id" uuid PRIMARY KEY,
+            "BusinessId" character varying(64) NOT NULL,
+            "WabaId" character varying(64) NOT NULL,
+            "PhoneNumberId" character varying(64) NOT NULL,
+            "DisplayPhoneNumber" character varying(64),
+            "EncryptedAccessToken" text NOT NULL,
+            "CreatedAt" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS "IX_WhatsAppConnections_PhoneNumberId" ON "WhatsAppConnections" ("PhoneNumberId");
         """);
 }
 
